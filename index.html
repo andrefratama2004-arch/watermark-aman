@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <!-- Keamanan Ketat: connect-src 'none' memastikan browser DILARANG mengirim data ke server mana pun -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self';"
+  />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Watermark Aman — Lindungi KTP &amp; Dokumen Penting</title>
+  <meta
+    name="description"
+    content="Tambahkan watermark verifikasi & sensor area sensitif pada KTP, KK, SIM, atau dokumen penting langsung di browser. 100% offline, tanpa upload ke server."
+  />
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- ================= NAVBAR ================= -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L20 5.5V11.5C20 16.8 16.5 20.8 12 22C7.5 20.8 4 16.8 4 11.5V5.5L12 2Z" />
+            <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="#34d399" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>Watermark<span class="accent">Aman</span></span>
+      </a>
+
+      <div class="security-pill" title="Content-Security-Policy connect-src: none aktif">
+        <span class="pill-dot"></span>
+        <span>100% Lokal &middot; Tanpa Upload Server</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- ================= HERO RINGKAS ================= -->
+    <section class="intro">
+      <h1>Lindungi Foto <span class="accent">KTP &amp; Dokumen Penting</span> Kamu</h1>
+      <p>
+        Tambahkan tanda air verifikasi &amp; sensor bagian sensitif langsung di browser.
+        Foto <strong>tidak pernah dikirim ke server</strong>, metadata EXIF (lokasi GPS/HP) otomatis dibersihkan saat diunduh.
+      </p>
+    </section>
+
+    <!-- ================= WORKSPACE UTAMA ================= -->
+    <section class="workspace">
+      <!-- PANEL KIRI: PREVIEW CANVAS -->
+      <div class="panel preview-panel">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <h2>Pratinjau Dokumen</h2>
+            <span class="file-meta" id="fileMeta">Belum ada gambar</span>
+          </div>
+
+          <div class="preview-tools">
+            <button
+              type="button"
+              class="tool-btn"
+              id="censorModeBtn"
+              disabled
+              title="Tarik kotak pada area sensitif untuk menyensor (blur/pixelate)"
+            >
+              <span class="tool-dot"></span>
+              Mode Sensor: OFF
+            </button>
+            <button type="button" class="tool-btn" id="undoCensorBtn" disabled>
+              Undo Sensor
+            </button>
+            <button type="button" class="tool-btn danger" id="clearMemBtn" disabled>
+              Hapus Memori
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Upload / Canvas -->
+        <div class="stage-wrap" id="dropZone">
+          <input
+            type="file"
+            id="fileInput"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+          />
+
+          <div class="upload-empty" id="uploadEmpty">
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <h3>Pilih atau Seret Foto Dokumen ke Sini</h3>
+            <p>Mendukung KTP, KK, SIM, NPWP, Ijazah, Passport (JPG, PNG, WebP)</p>
+            <button type="button" class="btn btn-primary" id="browseBtn">
+              Pilih Foto dari Perangkat
+            </button>
+          </div>
+
+          <div class="canvas-holder hidden" id="canvasHolder">
+            <canvas id="previewCanvas"></canvas>
+            <div class="censor-hint hidden" id="censorHint">
+              Seret pada gambar untuk menyensor area sensitif (misal NIK / tanda tangan)
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Aksi Download -->
+        <div class="download-bar">
+          <button type="button" class="btn btn-secondary" id="changePhotoBtn" disabled>
+            Ganti Foto
+          </button>
+
+          <div class="download-group">
+            <select id="exportFormat" class="select-input" aria-label="Format unduhan">
+              <option value="image/jpeg">JPG (Ringan)</option>
+              <option value="image/png">PNG (Tajam)</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="downloadBtn" disabled>
+              Unduh Hasil Aman &darr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL KANAN: PENGATURAN WATERMARK -->
+      <aside class="panel controls-panel">
+        <h2>Pengaturan Watermark</h2>
+
+        <!-- Preset Cepat -->
+        <div class="control-group">
+          <label class="control-label">Template Cepat</label>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="preset-btn active" data-text="HANYA UNTUK VERIFIKASI BANK">
+              Verifikasi Bank
+            </button>
+            <button type="button" class="preset-btn" data-text="HANYA UNTUK LAMARAN KERJA">
+              Lamaran Kerja
+            </button>
+            <button type="button" class="preset-btn" data-text="HANYA UNTUK PENDAFTARAN KAMPUS">
+              Pendaftaran Kampus
+            </button>
+            <button type="button" class="preset-btn" data-text="HANYA UNTUK VERIFIKASI E-WALLET">
+              Verifikasi E-Wallet
+            </button>
+          </div>
+        </div>
+
+        <!-- Teks Utama -->
+        <div class="control-group">
+          <label for="wmText" class="control-label">Teks Watermark Utama</label>
+          <input
+            type="text"
+            id="wmText"
+            class="text-input"
+            value="HANYA UNTUK VERIFIKASI BANK"
+            maxlength="80"
+            placeholder="Contoh: HANYA UNTUK VERIFIKASI..."
+          />
+        </div>
+
+        <!-- Subteks / Tanggal -->
+        <div class="control-group">
+          <div class="label-row">
+            <label for="wmSubText" class="control-label">Baris Kedua (Tanggal / Instansi)</label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="autoDateCheck" checked />
+              <span>Tanggal hari ini</span>
+            </label>
+          </div>
+          <input
+            type="text"
+            id="wmSubText"
+            class="text-input"
+            maxlength="60"
+            placeholder="Contoh: 06 Des 2026 • PT Contoh"
+          />
+        </div>
+
+        <!-- Mode Pola -->
+        <div class="control-group">
+          <label class="control-label">Gaya Penempatan</label>
+          <div class="segmented" id="modeSegment">
+            <button type="button" class="seg-btn active" data-mode="tiled">
+              Pola Ulang (Anti-Crop)
+            </button>
+            <button type="button" class="seg-btn" data-mode="center">
+              Tengah Besar
+            </button>
+          </div>
+        </div>
+
+        <!-- Warna -->
+        <div class="control-group">
+          <label class="control-label">Warna Teks</label>
+          <div class="color-row">
+            <button type="button" class="color-swatch active" data-color="#ffffff" style="--sw:#ffffff" aria-label="Putih"></button>
+            <button type="button" class="color-swatch" data-color="#ef4444" style="--sw:#ef4444" aria-label="Merah"></button>
+            <button type="button" class="color-swatch" data-color="#38bdf8" style="--sw:#38bdf8" aria-label="Biru Cyan"></button>
+            <button type="button" class="color-swatch" data-color="#facc15" style="--sw:#facc15" aria-label="Kuning"></button>
+            <button type="button" class="color-swatch" data-color="#0f172a" style="--sw:#0f172a" aria-label="Hitam"></button>
+            <input type="color" id="customColor" class="color-picker" value="#ffffff" title="Pilih warna bebas" />
+          </div>
+        </div>
+
+        <!-- Slider Kontrol -->
+        <div class="slider-group">
+          <div class="label-row">
+            <label for="wmOpacity" class="control-label">Transparansi</label>
+            <span class="slider-val" id="opacityVal">38%</span>
+          </div>
+          <input type="range" id="wmOpacity" min="10" max="85" value="38" />
+        </div>
+
+        <div class="slider-group">
+          <div class="label-row">
+            <label for="wmSize" class="control-label">Ukuran Teks</label>
+            <span class="slider-val" id="sizeVal">28px</span>
+          </div>
+          <input type="range" id="wmSize" min="14" max="72" value="28" />
+        </div>
+
+        <div class="slider-group">
+          <div class="label-row">
+            <label for="wmAngle" class="control-label">Kemiringan</label>
+            <span class="slider-val" id="angleVal">-28&deg;</span>
+          </div>
+          <input type="range" id="wmAngle" min="-60" max="60" value="-28" />
+        </div>
+
+        <div class="slider-group" id="densityGroup">
+          <div class="label-row">
+            <label for="wmGap" class="control-label">Jarak Antar Pola</label>
+            <span class="slider-val" id="gapVal">Sedang</span>
+          </div>
+          <input type="range" id="wmGap" min="1" max="5" value="3" />
+        </div>
+
+        <!-- Mode Perlindungan Anti-AI -->
+        <div class="antiai-card" id="antiAiCard">
+          <div class="antiai-head">
+            <div class="antiai-title-wrap">
+              <span class="antiai-badge">🛡️ Mode Anti-AI</span>
+              <span class="antiai-sub">Persulit AI menghapus watermark</span>
+            </div>
+            <label class="switch" aria-label="Aktifkan Mode Anti-AI">
+              <input type="checkbox" id="antiAiToggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="antiai-options hidden" id="antiAiOptions">
+            <div class="label-row">
+              <span class="control-label">Intensitas</span>
+              <button type="button" class="mini-btn" id="shuffleSeedBtn" title="Acak ulang posisi dan pola Anti-AI">
+                ↻ Acak Pola
+              </button>
+            </div>
+            <div class="segmented segmented-3" id="antiAiLevelSegment">
+              <button type="button" class="seg-btn" data-level="light">Ringan</button>
+              <button type="button" class="seg-btn active" data-level="medium">Kuat</button>
+              <button type="button" class="seg-btn" data-level="extreme">Ekstrem</button>
+            </div>
+
+            <div class="antiai-checks">
+              <label class="check-chip">
+                <input type="checkbox" id="optGuilloche" checked />
+                <span>Garis Guilloche</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" id="optBlend" checked />
+                <span>Blend &amp; Warna Acak</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" id="optJitter" checked />
+                <span>Pola &amp; Sudut Acak</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" id="optNoise" checked />
+                <span>Micro-Noise</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ================= JAMINAN KEAMANAN ================= -->
+    <section class="security-grid" aria-label="Jaminan keamanan privasi">
+      <div class="sec-card">
+        <div class="sec-icon">🔒</div>
+        <h3>Zero Upload (CSP Strict)</h3>
+        <p>
+          Header <code>connect-src 'none'</code> aktif di browser. Secara teknis halaman ini
+          diblokir dari mengirim data ke jaringan mana pun.
+        </p>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">🧹</div>
+        <h3>Metadata EXIF Dihapus</h3>
+        <p>
+          Saat diunduh, gambar dirender ulang lewat Canvas sehingga info tersembunyi seperti
+          lokasi GPS dan tipe HP otomatis bersih.
+        </p>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">⚡</div>
+        <h3>Bisa Dipakai Offline</h3>
+        <p>
+          Semua proses berjalan murni di perangkatmu. Kamu bahkan bisa mematikan internet
+          (mode pesawat) saat memberi watermark.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        &copy; 2026 WatermarkAman &middot; Dibuat oleh
+        <a href="https://andrefratama2004-arch.github.io/portofolio/" target="_blank" rel="noopener">
+          Andre Fratama
+        </a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
